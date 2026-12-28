@@ -35,8 +35,16 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          # pcre.h is PCRE1 -> libpcre3-dev (libpcre2-dev ships pcre2.h)
-          sudo apt-get install -y build-essential libpcre3-dev libssl-dev zlib1g-dev
+          sudo apt-get install -y build-essential libssl-dev zlib1g-dev
+
+      # pcre.h is PCRE1, and ubuntu-latest (26.04) no longer packages it:
+      # libpcre3-dev is gone, and libpcre2-dev ships pcre2.h. So it is built
+      # from source, as the static job does. Statically, so the binary does
+      # not need a libpcre.so.3 that the newer distributions lack as well.
+      - name: Build static PCRE1 8.45
+        run: |
+          curl -fsSL https://downloads.sourceforge.net/project/pcre/pcre/8.45/pcre-8.45.tar.gz | tar xz
+          cd pcre-8.45 && ./configure --disable-shared --enable-static --with-pic --enable-utf --enable-unicode-properties --prefix=/usr/local >/dev/null && make -j"$(nproc)" >/dev/null && sudo make install >/dev/null
 
       - name: Build
         run: make -j"$(nproc)"
@@ -147,10 +155,20 @@ jobs:
           install: >-
             make
             git
+            curl
             mingw-w64-x86_64-toolchain
             mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-pcre
             mingw-w64-x86_64-zlib
+
+      # pcre.h is PCRE1, and MSYS2 has dropped its package
+      # (mingw-w64-x86_64-pcre) from the repository. So it is built from
+      # source, as the Linux jobs do, here for the mingw-w64 target. Statically,
+      # so the .exe does not need a pcre.dll that no package installs any more.
+      - name: Build static PCRE1 8.45
+        shell: msys2 {0}
+        run: |
+          curl -fsSL https://downloads.sourceforge.net/project/pcre/pcre/8.45/pcre-8.45.tar.gz | tar xz
+          cd pcre-8.45 && ./configure --host=x86_64-w64-mingw32 --disable-shared --enable-static --prefix=/mingw64 >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null
 
       - name: Build
         shell: msys2 {0}
