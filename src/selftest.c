@@ -15,6 +15,7 @@
 #include "proto-coap.h"    /* CoAP selftest */
 #include "proto-icmp.h"    /* handle ICMP responses */
 #include "proto-interactive.h"
+#include "proto-isakmp.h" /* ISAKMP selftest */
 #include "proto-ntp.h"        /* parse NTP responses */
 #include "proto-oproto.h"     /* Other protocols on top of IP */
 #include "proto-preprocess.h" /* quick parse of packets */
@@ -66,6 +67,8 @@ int selftest(const struct Masscan *masscan) {
   x += snmp_selftest();
   x += spnego_selftest();
   x += payloads_udp_selftest();
+  x += isakmp_selftest();
+  x += proto_udp_selftest();
   x += blackrock_selftest();
   x += rawsock_selftest();
   x += lcg_selftest();

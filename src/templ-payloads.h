@@ -16,6 +16,12 @@ int payloads_udp_selftest(void);
  * Create this module. Must be matched with the 'destroy()' function on exit
  */
 struct PayloadsUDP *payloads_udp_create(void);
+/* The IKEv2 requests of the follow-up to a refused IKEv1 request: one per
+ * key exchange group, the first being the one every follow-up starts with. */
+enum { ISAKMP_V2_REQUESTS = 5 };
+struct PayloadsUDP *payloads_udp_create_isakmp_v2(unsigned request);
+/* The request whose key exchange payload is in the group, or -1. */
+int isakmp_v2_request_by_group(unsigned group);
 struct PayloadsUDP *payloads_oproto_create(void);
 
 /* Free the resources of an object created with a matching call to

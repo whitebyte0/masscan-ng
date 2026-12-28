@@ -37,6 +37,7 @@ enum ApplicationProtocol {
   PROTO_RDP,         /* Microsoft Remote Desktop Protocol tcp/3389 */
   PROTO_MSF,         /* Metasploit Framework Listener */
   PROTO_HTTP_SERVER, /* HTTP "Server:" field */
+  PROTO_ISAKMP,     /* ISAKMP / IKE, udp/500 and udp/4500 */
   PROTO_end_of_list  /* must be last one */
 };
 

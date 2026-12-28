@@ -674,7 +674,8 @@ void receive_thread(void *v) {
 
       /* Create UDP connection table */
       threads_handle_recv[iter_recv_handle_thread].udpcon =
-          udpcon_create_table();
+          udpcon_create_table(stack, parms->tmplset,
+                              masscan->is_ikev2_followup);
 
       /* Set some flags [kludge] */
       tcpcon_set_banner_flags(

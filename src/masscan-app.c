@@ -74,6 +74,8 @@ const char *masscan_app_to_string(enum ApplicationProtocol proto) {
     return "msf";
   case PROTO_HTTP_SERVER:
     return "http.server";
+  case PROTO_ISAKMP:
+    return "isakmp";
   default:
     sprintf_s(tmp, sizeof(tmp), "(%d)", proto);
     return tmp;
@@ -119,6 +121,7 @@ enum ApplicationProtocol masscan_string_to_app(const char *str) {
               {"rdp", PROTO_RDP},
               {"msf", PROTO_MSF},
               {"http.server", PROTO_HTTP_SERVER},
+              {"isakmp", PROTO_ISAKMP},
               {0, 0}};
   size_t i;
 

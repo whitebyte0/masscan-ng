@@ -958,6 +958,36 @@ static void CLEANUP_banners(struct Masscan *masscan, const char *name) {
   return;
 }
 
+static int SET_ikev2_followup(struct Masscan *masscan, const char *name,
+                              const char *value) {
+  UNUSEDPARM(name);
+
+  /* On by default, so an echo need only carry it when it is off. */
+  if (masscan->echo) {
+    if (!masscan->is_ikev2_followup || masscan->echo_all)
+      fprintf(masscan->echo, "ikev2-followup = %s\n",
+              masscan->is_ikev2_followup ? "true" : "false");
+    return CONF_OK;
+  }
+
+  if (EQUALS("ikev2-followup", name)) {
+    masscan->is_ikev2_followup = parseBoolean(value);
+  } else if (EQUALS("noikev2-followup", name)) {
+    masscan->is_ikev2_followup = !parseBoolean(value);
+  } else {
+    LOG(LEVEL_ERROR, "Not implement ikev2-followup alias %s\n", name);
+    return CONF_ERR;
+  }
+  return CONF_OK;
+}
+
+static void CLEANUP_ikev2_followup(struct Masscan *masscan,
+                                   const char *name) {
+  UNUSEDPARM(masscan);
+  UNUSEDPARM(name);
+  return;
+}
+
 static int SET_dynamic_ssl(struct Masscan *masscan, const char *name,
                            const char *value) {
   UNUSEDPARM(name);
@@ -4831,6 +4861,7 @@ struct ConfigParameter config_parameters[] = {
     {"shard", SET_shard, CLEANUP_shard, 0, {"shards", NULL}, "scan only shard x of y, e.g. --shard 2/5 (default 1/1)"},
     {"num-handle-threads", SET_num_handle_threads, CLEANUP_num_handle_threads, 0, {NULL}, "number of receive handler threads (default 1)"},
     {"banners", SET_banners, CLEANUP_banners, F_BOOL, {"banner", "nobanners", "nobanner", NULL}, "grab banners of open services (TCP/UDP)"},
+    {"ikev2-followup", SET_ikev2_followup, CLEANUP_ikev2_followup, F_BOOL, {"noikev2-followup", NULL}, "with --banners: ask IKEv2 of a host that refused the IKEv1 request (default: true)"},
     {"dynamic-ssl", SET_dynamic_ssl, CLEANUP_dynamic_ssl, F_BOOL, {"dynamic-ssl", NULL}, "complete TLS handshakes via OpenSSL; needed for --capture html over TLS"},
     {"dynamic-set-host", SET_dynamic_set_host, CLEANUP_dynamic_set_host, F_BOOL, {NULL}, "set the HTTP Host header to the target's IP (per connection)"},
     {"domain-map", SET_domain_map, CLEANUP_domain_map, 0, {NULL}, "file of \"<ip> <domain>\" lines; sets HTTP Host and TLS SNI per target (implies --dynamic-set-host --dynamic-ssl)"},

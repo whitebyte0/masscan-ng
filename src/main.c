@@ -546,6 +546,8 @@ int main(int argc, char *argv[]) {
   masscan->output.is_status_updates = 1; /* default: show status updates */
   masscan->wait = 10;        /* how long to wait for responses when done */
   masscan->max_rate = 100.0; /* max rate = hundred packets-per-second */
+  masscan->is_ikev2_followup = 1; /* default: ask IKEv2 of a host that
+                                      refused IKEv1 */
   masscan->nic_count = 1;
   masscan->recv_handle_thread_count = 1;
   masscan->shard.one = 1;
