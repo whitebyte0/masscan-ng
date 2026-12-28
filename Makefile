@@ -52,7 +52,9 @@ endif
 ifneq (, $(findstring w64, $(SYS)))
 	INCLUDES += -Ivs10/include
 	LIBS += -lcrypto -lssl -lcrypto -lpcre -lz -lIPHLPAPI -lWs2_32
-	FLAGS2 += -march=x86-64
+	# PCRE is linked statically. Without PCRE_STATIC, pcre.h declares its
+	# functions as DLL imports, and the link asks for __imp_pcre_*.
+	FLAGS2 += -march=x86-64 -DPCRE_STATIC
 endif
 
 # Cygwin

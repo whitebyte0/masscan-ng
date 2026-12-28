@@ -163,12 +163,13 @@ jobs:
       # pcre.h is PCRE1, and MSYS2 has dropped its package
       # (mingw-w64-x86_64-pcre) from the repository. So it is built from
       # source, as the Linux jobs do, here for the mingw-w64 target. Statically,
-      # so the .exe does not need a pcre.dll that no package installs any more.
+      # so the .exe does not need a pcre.dll that no package installs any more;
+      # the Makefile then defines PCRE_STATIC for the build.
       - name: Build static PCRE1 8.45
         shell: msys2 {0}
         run: |
           curl -fsSL https://downloads.sourceforge.net/project/pcre/pcre/8.45/pcre-8.45.tar.gz | tar xz
-          cd pcre-8.45 && ./configure --host=x86_64-w64-mingw32 --disable-shared --enable-static --prefix=/mingw64 >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null
+          cd pcre-8.45 && ./configure --host=x86_64-w64-mingw32 --disable-shared --enable-static --with-pic --enable-utf --enable-unicode-properties --prefix=/mingw64 >/dev/null && make -j"$(nproc)" >/dev/null && make install >/dev/null
 
       - name: Build
         shell: msys2 {0}
