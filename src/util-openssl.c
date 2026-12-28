@@ -1,4 +1,6 @@
 #include <assert.h>
+#include <stdio.h>
+#include <string.h>
 
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
@@ -6,7 +8,15 @@
 #include "logger.h"
 #include "util-openssl.h"
 
-char *ipaddr_to_asc(unsigned char *p, int len) {
+/* The length of an ASN1_STRING. OpenSSL 4.1 renamed the accessor, and the
+ * static build links OpenSSL 3.0, which has only the old name. */
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+#define ASN1_LENGTH(x) ASN1_STRING_get_length((x))
+#else
+#define ASN1_LENGTH(x) ASN1_STRING_length((x))
+#endif
+
+char *ipaddr_to_asc(const unsigned char *p, int len) {
   /*
    * 40 is enough space for the longest IPv6 address + nul terminator byte
    * XXXX:XXXX:XXXX:XXXX:XXXX:XXXX:XXXX:XXXX\0
@@ -17,7 +27,7 @@ char *ipaddr_to_asc(unsigned char *p, int len) {
 
   switch (len) {
   case 4: /* IPv4 */
-    BIO_snprintf(buf, sizeof(buf), "%u.%u.%u.%u", p[0], p[1], p[2], p[3]);
+    snprintf(buf, sizeof(buf), "%u.%u.%u.%u", p[0], p[1], p[2], p[3]);
     break;
     /* TODO possibly combine with static i2r_address() in v3_addr.c */
   case 16: /* IPv6 */
@@ -25,12 +35,12 @@ char *ipaddr_to_asc(unsigned char *p, int len) {
          remain -= bytes, out += bytes) {
       const char *template = (i > 0 ? "%X:" : "%X");
 
-      bytes = (ptrdiff_t)BIO_snprintf(out, remain, template, p[0] << 8 | p[1]);
+      bytes = (ptrdiff_t)snprintf(out, remain, template, p[0] << 8 | p[1]);
       p += 2;
     }
     break;
   default:
-    BIO_snprintf(buf, sizeof(buf), "<invalid length=%d>", len);
+    snprintf(buf, sizeof(buf), "<invalid length=%d>", len);
     break;
   }
   return OPENSSL_strdup(buf);
@@ -166,7 +176,10 @@ int GENERAL_NAME_simple_print(BIO *out, GENERAL_NAME *gen) {
     }
     break;
   case GEN_IPADD:
-    tmp = ipaddr_to_asc(gen->d.ip->data, gen->d.ip->length);
+    /* OpenSSL 4 keeps the bytes of an ASN1_STRING to itself: only the
+     * accessors reach them. */
+    tmp = ipaddr_to_asc(ASN1_STRING_get0_data(gen->d.ip),
+                        (int)ASN1_LENGTH(gen->d.ip));
     if (tmp == NULL)
       return -1;
     ret = BIO_printf(out, "%s", tmp);
@@ -206,6 +219,50 @@ int util_openssl_selftest() {
   if (res == NID_undef) {
     LOG(LEVEL_ERROR, "NID for MS Domain Controller not defined\n");
     return 1;
+  }
+
+  /* An IP address in a subjectAltName (GEN_IPADD): IPv4 as a dotted quad,
+   * IPv6 as its eight groups, and anything else as the invalid length it
+   * is. */
+  {
+    static const unsigned char v4[4] = {192, 0, 2, 1};
+    static const unsigned char v6[16] = {0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0,
+                                         0,    0,    0,    0,    0, 0, 0, 1};
+    static const struct {
+      const unsigned char *bytes;
+      int len;
+      const char *text;
+    } addrs[] = {
+        {v4, sizeof(v4), "192.0.2.1"},
+        {v6, sizeof(v6), "2001:DB8:0:0:0:0:0:1"},
+        {v4, 3, "<invalid length=3>"},
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(addrs) / sizeof(addrs[0]); i++) {
+      GENERAL_NAME *gen = GENERAL_NAME_new();
+      BIO *out = BIO_new(BIO_s_mem());
+      size_t want = strlen(addrs[i].text);
+      char text[64];
+      int ok;
+
+      gen->type = GEN_IPADD;
+      gen->d.ip = ASN1_OCTET_STRING_new();
+      ok = gen->d.ip != NULL && out != NULL &&
+           ASN1_OCTET_STRING_set(gen->d.ip, addrs[i].bytes, addrs[i].len) ==
+               1 &&
+           GENERAL_NAME_simple_print(out, gen) == 1 &&
+           BIO_read(out, text, sizeof(text)) == (int)want &&
+           memcmp(text, addrs[i].text, want) == 0;
+      GENERAL_NAME_free(gen);
+      BIO_free(out);
+      if (!ok) {
+        LOG(LEVEL_ERROR, "an IP address of %d bytes in a subjectAltName is "
+                         "not printed as \"%s\"\n",
+            addrs[i].len, addrs[i].text);
+        return 1;
+      }
+    }
   }
 
   return 0;
